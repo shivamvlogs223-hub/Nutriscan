@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nibbi – Food Buddy</title>
+<meta name="claude:search" content="A food label scanner prototype for a school project. A friendly cartoon character called Nibbi reads a product’s ingredients, explains what is harmful or good, and says whether it is safe for the user’s health conditions. Similar to a mascot-led health app.">
+<style>
+:root{--bg:#f4faf2;--card:#fff;--tx:#1f2a1f;--mu:#667;--pr:#58cc02;--pd:#46a302;--bd:#dfe9db;--rd:#ff4b4b;--am:#ffb100;--gn:#2fb344;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131a13;--card:#1d271d;--tx:#eef6ec;--mu:#9ab;--bd:#2c3a2c}}
+:root[data-theme="dark"]{--bg:#131a13;--card:#1d271d;--tx:#eef6ec;--mu:#9ab;--bd:#2c3a2c}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.app{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}p{margin:6px 0}.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:2px solid var(--bd);border-radius:18px;padding:14px;margin:12px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:10px 14px;font-size:15px;cursor:pointer}
+.chip.on{border-color:var(--pr);background:color-mix(in srgb,var(--pr) 18%,var(--card));font-weight:600}
+input,textarea{width:100%;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:12px;font:inherit}
+.btn{display:block;width:100%;background:var(--pr);color:#fff;border:0;border-bottom:4px solid var(--pd);border-radius:14px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}
+.btn.sec{background:var(--card);color:var(--tx);border:2px solid var(--bd);border-bottom-width:4px}
+.hide{display:none}
+.prods{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prod{background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:14px 8px;text-align:center;cursor:pointer;color:var(--tx);font:inherit;font-size:14px}
+.prod b{display:block;font-size:34px}
+.stage{display:flex;align-items:flex-end;gap:6px}
+.mascot{width:130px;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.bubble{position:relative;background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:12px;font-size:15px;line-height:1.4;min-height:70px;flex:1;margin-bottom:30px}
+.bubble:before{content:"";position:absolute;left:-10px;bottom:18px;border:8px solid transparent;border-right-color:var(--bd);border-left:0}
+.eye{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.talk #mouth{animation:yap .25s infinite alternate;transform-box:fill-box;transform-origin:50% 0}
+@keyframes yap{to{transform:scaleY(.45)}}
+.verdict{border-radius:16px;padding:14px;color:#fff;font-weight:700;font-size:17px;margin:10px 0}
+.v-safe{background:var(--gn)}.v-caution{background:var(--am);color:#2a2000}.v-danger{background:var(--rd)}
+.sec h3{margin:0 0 8px;font-size:16px}
+.tag{display:inline-block;border-radius:8px;padding:4px 8px;margin:3px 3px 0 0;font-size:13px;background:color-mix(in srgb,var(--mu) 18%,var(--card))}
+.tag.bad{background:color-mix(in srgb,var(--rd) 22%,var(--card))}.tag.good{background:color-mix(in srgb,var(--gn) 22%,var(--card))}
+.scan{position:relative;overflow:hidden;text-align:center;padding:40px 10px;border-radius:18px;border:2px dashed var(--pr)}
+.scan:after{content:"";position:absolute;left:0;right:0;height:4px;background:var(--pr);box-shadow:0 0 14px var(--pr);animation:sw 1.2s linear infinite}
+@keyframes sw{from{top:0}to{top:100%}}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.hero{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:8px auto;cursor:pointer}.hero svg{width:100%;height:100%;animation:bob 2.4s ease-in-out infinite}
+.vid{position:absolute;left:31.5%;top:47.5%;width:37%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#000;opacity:0;pointer-events:none;transition:opacity .4s .3s}
+.open .vid{opacity:1}.bigm{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .4s}.open .bigm{transform:scale(1)}.open #mouth{opacity:0}
+.bubble.c{margin:0 0 12px}.bubble.c:before{display:none}label.btn{text-align:center}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+<div id="s1">
+  <div class="stage"><svg class="mascot" id="m1"></svg><div class="bubble" id="b1">Hi! I’m Nibbi, your food buddy! Tell me about you and I’ll check every product for you.</div></div>
+  <div class="card"><b>Your name</b><input id="nm" placeholder="e.g. Aarav" maxlength="20"></div>
+  <div class="card"><b>Nibbi’s welcome words</b><p class="mu">You decide what Nibbi says. Use {name} for your name.</p><textarea id="wl" rows="2" placeholder="Hi {name}! I’m Nibbi. Let’s see what’s really inside your food!"></textarea></div>
+  <div class="card"><b>Any health problems?</b><p class="mu">Tap all that apply</p><div class="chips" id="cond"></div></div>
+  <button class="btn" id="go">Start scanning</button>
+</div>
+
+<div id="s0" class="hide">
+ <div id="hero" class="hero"><svg id="m0"></svg><video id="vid" class="vid" playsinline muted></video></div>
+ <div class="bubble c" id="b0"></div>
+ <button class="btn" id="scanBtn">📷 Scan a product</button>
+ <button class="btn hide" id="snap">📸 Capture label</button>
+ <label class="btn sec hide" id="fl">Take a photo<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+ <button class="btn sec" id="demo">Try sample products</button>
+ <div id="hist" style="margin-top:12px"></div>
+ <button class="chip" id="edit0" style="margin-top:12px">Edit profile and welcome words</button>
+</div>
+<div id="s2" class="hide">
+  <div class="row"><h1 id="hi">Hello!</h1><button class="chip" id="edit">Edit profile</button></div>
+  <p class="mu">Pick a product to scan its back label.</p>
+  <div class="prods" id="prods"></div>
+  <div class="card"><b>Or type or paste an ingredient list</b>
+    <textarea id="own" rows="3" placeholder="Wheat flour, sugar, palm oil, salt…"></textarea>
+    <button class="btn sec" id="ownGo">Scan my text</button></div>
+</div>
+
+<div id="s3" class="hide">
+  <div id="rv" class="hide card"><b id="rvt">Nibbi read this:</b><p class="mu">Fix anything that looks wrong, then tap Analyze.</p><textarea id="rd" rows="6"></textarea><button class="btn" id="an">Analyze</button></div>
+  <div id="scan" class="scan hide"><div style="font-size:40px">📷</div><p>Scanning label…</p></div>
+  <div id="res" class="hide">
+    <div class="stage"><svg class="mascot" id="m2"></svg><div class="bubble" id="b2"></div></div>
+    <div class="row"><button class="chip" id="replay">🔊 Hear it again</button><button class="chip" id="mute">Voice: on</button></div>
+    <div id="vd" class="verdict"></div>
+    <div class="card sec"><h3 id="pn">Product</h3><div id="ing"></div></div>
+    <div class="card sec"><h3>⚠️ Watch out</h3><div id="bad"></div></div>
+    <div class="card sec"><h3>💚 The good stuff</h3><div id="good"></div></div>
+    <button class="btn" id="back">Scan another</button>
+  </div>
+</div>
+
+</div>
+<script>
+const $=s=>document.getElementById(s);
+const MASCOT=`<defs><radialGradient id="g" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#a6f04d"/><stop offset=".6" stop-color="#58cc02"/><stop offset="1" stop-color="#3a9400"/></radialGradient><radialGradient id="h" cx="40%" cy="30%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#f3e7a8"/></radialGradient></defs>
+<ellipse cx="100" cy="188" rx="55" ry="9" fill="#000" opacity=".15"/>
+<path d="M100 22 C70 10 62 36 90 44 C92 30 100 26 100 22Z" fill="#3a9400"/><path d="M100 22 C130 6 140 34 110 44 C108 30 100 26 100 22Z" fill="#46a302"/>
+<ellipse cx="100" cy="112" rx="72" ry="70" fill="url(#g)"/>
+<ellipse cx="100" cy="140" rx="46" ry="34" fill="url(#h)"/>
+<ellipse cx="62" cy="128" rx="9" ry="6" fill="#ff8aa0" opacity=".7"/><ellipse cx="138" cy="128" rx="9" ry="6" fill="#ff8aa0" opacity=".7"/>
+<ellipse class="bigm" cx="100" cy="132" rx="46" ry="40" fill="#5a1625"/><g class="eye"><circle cx="72" cy="92" r="20" fill="#fff"/><circle cx="75" cy="95" r="10" fill="#1d2b12"/><circle cx="78" cy="91" r="3.5" fill="#fff"/></g>
+<g class="eye"><circle cx="128" cy="92" r="20" fill="#fff"/><circle cx="125" cy="95" r="10" fill="#1d2b12"/><circle cx="128" cy="91" r="3.5" fill="#fff"/></g>
+<path id="brL" d="M52 66 Q72 58 90 66" stroke="#1d2b12" stroke-width="4" fill="none" stroke-linecap="round"/><path id="brR" d="M110 66 Q128 58 148 66" stroke="#1d2b12" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path id="mouth" d="M84 124 Q100 148 116 124 Z" fill="#7a2230" stroke="#7a2230" stroke-width="3" stroke-linejoin="round"/>
+<path d="M52 170 Q42 186 62 186 Z M148 170 Q158 186 138 186 Z" fill="#ffb100"/>`;
+const MOODS={happy:["M84 124 Q100 148 116 124 Z","M52 66 Q72 58 90 66","M110 66 Q128 58 148 66"],worried:["M86 136 Q100 118 114 136 Z","M52 70 Q70 60 90 62","M110 62 Q130 60 148 70"],sad:["M86 138 Q100 116 114 138 Z","M52 72 Q72 64 90 56","M110 56 Q128 64 148 72"]};
+function mood(m){const d=MOODS[m];document.querySelectorAll("#mouth").forEach(e=>e.setAttribute("d",d[0]));document.querySelectorAll("#brL").forEach(e=>e.setAttribute("d",d[1]));document.querySelectorAll("#brR").forEach(e=>e.setAttribute("d",d[2]))}
+["m0","m1","m2"].forEach(id=>{const s=$(id);s.setAttribute("viewBox","0 0 200 200");s.innerHTML=MASCOT.replace(/id="(g|h|mouth|brL|brR)"/g,(x,a)=>'id="'+a+(id=="m2"?"":"")+'"').replace(/url\(#(g|h)\)/g,(x,a)=>"url(#"+a+id+")").replace(/<radialGradient id="(g|h)"/g,(x,a)=>'<radialGradient id="'+a+id+'"')});
+
+const CONDS={diabetes:["🩸 Diabetes",["sugar"]],bp:["❤️ High BP",["sodium"]],peanut:["🥜 Peanut allergy",["peanut"]],lactose:["🥛 Lactose issue",["milk"]],gluten:["🌾 Gluten issue",["wheat"]],weight:["⚖️ Weight control",["sugar","fat"]]};
+const KW={sugar:/sugar|syrup|glucose|fructose|honey|jaggery|sucrose/i,sodium:/salt|sodium|msg|glutamate/i,peanut:/peanut|groundnut/i,milk:/milk|whey|cream|butter|cheese|lactose/i,wheat:/wheat|gluten|maida|barley/i,fat:/palm oil|hydrogenated|shortening|trans fat/i,caf:/caffeine/i,add:/preservative|colou?r|flavou?r|artificial|aspartame|sweetener|\bE\d{3}\b/i,good:/oat|fibre|fiber|whole|protein|fruit|vitamin|almond|seed|calcium|iron|nuts/i};
+const WHY={sugar:"Sugar spikes blood sugar and is hard on your teeth.",sodium:"Too much salt raises blood pressure.",fat:"Palm oil and trans fats are not kind to your heart.",caf:"Caffeine can disturb sleep and make you jittery.",add:"Artificial colours and flavours add nothing healthy.",peanut:"Peanuts can trigger serious allergies.",milk:"Milk products can upset a lactose-sensitive tummy.",wheat:"Wheat contains gluten."};
+const GOODW={good:"Contains healthy things like fibre, protein, fruit or vitamins."};
+const PRODS=[
+["🍜","Spicy Instant Noodles","Wheat flour, palm oil, salt, sodium glutamate (MSG), sugar, spices, preservative"],
+["🥤","Fizzy Cola","Carbonated water, sugar, caramel colour, caffeine, artificial flavour"],
+["🍪","Oat Cookies","Whole grain oats, wheat flour, butter, sugar, honey, raisins"],
+["🥜","Peanut Butter","Roasted peanuts, sugar, salt, vegetable oil, protein"],
+["🧃","Mango Fruit Drink","Water, mango pulp, sugar syrup, vitamin C, preservative"],
+["🥣","Plain Muesli","Whole oats, almonds, seeds, dried fruit, fibre"]];
+
+let prof={name:"",c:[]},mute=false,typer=0;
+try{const s=JSON.parse(localStorage.getItem("nibbi")||"null");if(s&&s.name)prof=s}catch(e){}
+const show=id=>["s0","s1","s2","s3"].forEach(x=>$(x).classList.toggle("hide",x!==id));
+
+Object.entries(CONDS).forEach(([k,v])=>{const b=document.createElement("button");b.className="chip"+(prof.c.includes(k)?" on":"");b.textContent=v[0];b.onclick=()=>b.classList.toggle("on");b.dataset.k=k;$("cond").appendChild(b)});
+PRODS.forEach((p,i)=>{const b=document.createElement("button");b.className="prod";b.innerHTML="<b></b><span></span>";b.firstChild.textContent=p[0];b.lastChild.textContent=p[1];b.onclick=()=>scan(p[1],p[2],p[0]);$("prods").appendChild(b)});
+
+function say(el,text,svgId){clearInterval(typer);const box=$(svgId).parentElement;let i=0;el.textContent="";box.classList.add("talk");typer=setInterval(()=>{el.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(typer);box.classList.remove("talk")}},22);
+ if(!mute&&window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.pitch=1.5;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}}
+
+$("go").onclick=()=>{prof.name=$("nm").value.trim()||"Friend";prof.c=[...document.querySelectorAll("#cond .on")].map(b=>b.dataset.k);prof.w=$("wl").value.trim();try{localStorage.setItem("nibbi",JSON.stringify(prof))}catch(e){}home()};
+$("nm").value=prof.name;
+$("edit").onclick=()=>{$("nm").value=prof.name;document.querySelectorAll("#cond .chip").forEach(b=>b.classList.toggle("on",prof.c.includes(b.dataset.k)));show("s1")};
+$("back").onclick=home;
+function home(){try{speechSynthesis.cancel()}catch(e){}stopCam();show("s0");drawH();greet()}
+$("ownGo").onclick=()=>{const t=$("own").value.trim();if(t)scan("Your product","🔍".length?t:t,"🔍")};
+$("mute").onclick=()=>{mute=!mute;$("mute").textContent="Voice: "+(mute?"off":"on");if(mute&&window.speechSynthesis)speechSynthesis.cancel()};
+
+function scan(name,text,emoji){show("s3");$("rv").classList.add("hide");saveH(name,text,emoji);$("scan").classList.remove("hide");$("res").classList.add("hide");setTimeout(()=>{$("scan").classList.add("hide");$("res").classList.remove("hide");result(name,text,emoji)},1400)}
+
+function result(name,text,emoji){
+ const parts=text.split(/[,\n;]+/).map(s=>s.trim()).filter(Boolean);
+ const mine=new Set(prof.c.flatMap(c=>CONDS[c][1]));
+ const found={};parts.forEach(p=>{Object.keys(KW).forEach(t=>{if(KW[t].test(p))(found[t]=found[t]||[]).push(p)})});
+ const general=["sugar","sodium","fat","caf","add"];
+ const hit=Object.keys(found).filter(t=>mine.has(t));
+ const soft=general.filter(t=>found[t]&&!mine.has(t));
+ const hasGood=!!found.good;
+ $("pn").textContent=emoji+" "+name;
+ $("ing").innerHTML="";parts.forEach(p=>{const s=document.createElement("span");const t=Object.keys(found).filter(k=>found[k].includes(p));s.className="tag"+(t.some(k=>mine.has(k))?" bad":(t.includes("good")?" good":""));s.textContent=p;$("ing").appendChild(s)});
+ const bad=$("bad");bad.innerHTML="";const addLine=(box,t)=>{const d=document.createElement("p");d.textContent=t;box.appendChild(d)};
+ hit.forEach(t=>addLine(bad,"❗ "+found[t][0]+": "+WHY[t]+" This matters for you."));
+ soft.forEach(t=>addLine(bad,"• "+found[t][0]+": "+WHY[t]));
+ if(!bad.children.length)addLine(bad,"Nothing worrying found. 🎉");
+ const gd=$("good");gd.innerHTML="";
+ if(hasGood)addLine(gd,"✅ "+found.good.join(", ")+": "+GOODW.good);else addLine(gd,"Not much goodness here, it’s more of a treat.");
+ let v,cls,m,say1;
+ if(hit.length){v="🚫 Not safe for you";cls="v-danger";m="sad";say1="Oh no, "+prof.name+"! Please skip this one. It has "+hit.map(t=>found[t][0]).join(" and ")+", which is not good for you."}
+ else if(soft.length>=2||(soft.length&&!hasGood)){v="⚠️ Okay only sometimes";cls="v-caution";m="worried";say1="Hmm, "+prof.name+". It’s fine as an occasional treat. Watch out for "+soft.map(t=>found[t][0]).slice(0,2).join(" and ")+"."}
+ else{v="✅ Safe for you";cls="v-safe";m="happy";say1="Yay, "+prof.name+"! This looks good for you."+(hasGood?" It has "+found.good[0]+", which is great!":"")}
+ $("vd").textContent=v;$("vd").className="verdict "+cls;mood(m);
+ const speech="This is "+name+". "+say1;
+ $("replay").onclick=()=>say($("b2"),speech,"m2");say($("b2"),speech,"m2");
+}
+mood("happy");
+let stream,hist=[];try{hist=JSON.parse(localStorage.getItem("nibbi_h")||"[]")}catch(e){}
+function greet(){say($("b0"),(prof.w||"Hi {name}! I’m Nibbi. Let’s see what’s really inside your food!").replace(/\{name\}/g,prof.name),"m0")}
+function saveH(n,t,e){if(e!=="📦")return;hist=hist.filter(h=>h.t!==t);hist.unshift({n,t});hist=hist.slice(0,6);try{localStorage.setItem("nibbi_h",JSON.stringify(hist))}catch(x){}}
+function drawH(){const h=$("hist");h.innerHTML="";if(!hist.length)return;const b=document.createElement("b");b.textContent="Your scanned products";h.appendChild(b);h.appendChild(document.createElement("br"));hist.forEach(x=>{const d=document.createElement("button");d.className="chip";d.style.margin="6px 6px 0 0";d.textContent="📦 "+x.n;d.onclick=()=>scan(x.n,x.t,"📦");h.appendChild(d)})}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("hero").classList.remove("open");$("snap").classList.add("hide");$("fl").classList.add("hide");$("scanBtn").classList.remove("hide")}
+$("scanBtn").onclick=async()=>{$("hero").classList.add("open");$("scanBtn").classList.add("hide");say($("b0"),"Ahhh! Show me the back of the product and I’ll read it.","m0");
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});$("vid").srcObject=stream;await $("vid").play();$("snap").classList.remove("hide")}catch(e){$("fl").classList.remove("hide");$("b0").textContent="I can’t open the camera here, so tap Take a photo instead."}};
+$("snap").onclick=()=>{const v=$("vid"),c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);stopCam();read(c)};
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);stopCam();read(c)};i.src=r.result};r.readAsDataURL(f)};
+async function read(c){show("s3");$("res").classList.add("hide");$("rv").classList.add("hide");$("scan").classList.remove("hide");let t="";
+ try{await Promise.race([(async()=>{const w=await Tesseract.createWorker("eng");t=(await w.recognize(c)).data.text;await w.terminate()})(),new Promise((_,r)=>setTimeout(r,20000))])}catch(e){}
+ $("scan").classList.add("hide");const m=t.match(/ingredients?\s*[:\-]?\s*([\s\S]*)/i);
+ $("rd").value=(m?m[1]:t).split(/nutrition|allergen|net w|mfg|manufactured|best before/i)[0].replace(/\s+/g," ").trim();
+ $("rvt").textContent=$("rd").value?"Nibbi read this:":"I couldn’t read it here. Type or paste the ingredients:";$("rv").classList.remove("hide")}
+$("an").onclick=()=>{const t=$("rd").value.trim();if(t)scan("Scanned product "+(hist.length+1),t,"📦")};
+$("demo").onclick=()=>{$("hi").textContent="Hi "+prof.name+"! 👋";show("s2")};
+$("hero").onclick=()=>{if(!stream)greet()};
+$("edit0").onclick=()=>{$("nm").value=prof.name;$("wl").value=prof.w||"";document.querySelectorAll("#cond .chip").forEach(b=>b.classList.toggle("on",prof.c.includes(b.dataset.k)));show("s1")};
+$("edit").onclick=$("edit0").onclick;$("wl").value=prof.w||"";
+prof.name?home():show("s1");
+</script>
+</body>
+</html>
