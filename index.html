@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nibbi – Food Buddy</title>
+<title>Nibbi NutriScan</title>
 <meta name="claude:search" content="A food label scanner prototype for a school project. A friendly cartoon character called Nibbi reads a product’s ingredients, explains what is harmful or good, and says whether it is safe for the user’s health conditions. Similar to a mascot-led health app.">
 <style>
 :root{--bg:#f4faf2;--card:#fff;--tx:#1f2a1f;--mu:#667;--pr:#58cc02;--pd:#46a302;--bd:#dfe9db;--rd:#ff4b4b;--am:#ffb100;--gn:#2fb344;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -46,6 +46,7 @@ input,textarea{width:100%;border:2px solid var(--bd);background:var(--card);colo
 .vid{position:absolute;left:31.5%;top:47.5%;width:37%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#000;opacity:0;pointer-events:none;transition:opacity .4s .3s}
 .open .vid{opacity:1}.bigm{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .4s}.open .bigm{transform:scale(1)}.open #mouth{opacity:0}
 .bubble.c{margin:0 0 12px}.bubble.c:before{display:none}label.btn{text-align:center}
+.card.sec:has(#bad),.card.sec:has(#good){display:none}.card.sec p{margin:8px 0;line-height:1.4}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 </head>
@@ -55,9 +56,10 @@ input,textarea{width:100%;border:2px solid var(--bd);background:var(--card);colo
 <div id="s1">
   <div class="stage"><svg class="mascot" id="m1"></svg><div class="bubble" id="b1">Hi! I’m Nibbi, your food buddy! Tell me about you and I’ll check every product for you.</div></div>
   <div class="card"><b>Your name</b><input id="nm" placeholder="e.g. Aarav" maxlength="20"></div>
+  <div class="card"><b>Your age</b><input id="ag" type="number" inputmode="numeric" min="1" max="110" placeholder="e.g. 16"></div>
   <div class="card"><b>Nibbi’s welcome words</b><p class="mu">You decide what Nibbi says. Use {name} for your name.</p><textarea id="wl" rows="2" placeholder="Hi {name}! I’m Nibbi. Let’s see what’s really inside your food!"></textarea></div>
   <div class="card"><b>Any health problems?</b><p class="mu">Tap all that apply</p><div class="chips" id="cond"></div></div>
-  <button class="btn" id="go">Start scanning</button>
+  <button class="btn" id="go">Register and meet Nibbi</button>
 </div>
 
 <div id="s0" class="hide">
@@ -85,8 +87,10 @@ input,textarea{width:100%;border:2px solid var(--bd);background:var(--card);colo
   <div id="res" class="hide">
     <div class="stage"><svg class="mascot" id="m2"></svg><div class="bubble" id="b2"></div></div>
     <div class="row"><button class="chip" id="replay">🔊 Hear it again</button><button class="chip" id="mute">Voice: on</button></div>
-    <div id="vd" class="verdict"></div>
+    <div id="vd" class="verdict"></div><p class="mu">General food guidance, not medical advice.</p>
     <div class="card sec"><h3 id="pn">Product</h3><div id="ing"></div></div>
+    <div class="card sec"><h3>🔬 What I found</h3><div id="det"></div></div>
+    <div class="card sec"><h3>📊 Amounts on the label</h3><div id="nut"></div></div>
     <div class="card sec"><h3>⚠️ Watch out</h3><div id="bad"></div></div>
     <div class="card sec"><h3>💚 The good stuff</h3><div id="good"></div></div>
     <button class="btn" id="back">Scan another</button>
@@ -116,12 +120,12 @@ const KW={sugar:/sugar|syrup|glucose|fructose|honey|jaggery|sucrose/i,sodium:/sa
 const WHY={sugar:"Sugar spikes blood sugar and is hard on your teeth.",sodium:"Too much salt raises blood pressure.",fat:"Palm oil and trans fats are not kind to your heart.",caf:"Caffeine can disturb sleep and make you jittery.",add:"Artificial colours and flavours add nothing healthy.",peanut:"Peanuts can trigger serious allergies.",milk:"Milk products can upset a lactose-sensitive tummy.",wheat:"Wheat contains gluten."};
 const GOODW={good:"Contains healthy things like fibre, protein, fruit or vitamins."};
 const PRODS=[
-["🍜","Spicy Instant Noodles","Wheat flour, palm oil, salt, sodium glutamate (MSG), sugar, spices, preservative"],
-["🥤","Fizzy Cola","Carbonated water, sugar, caramel colour, caffeine, artificial flavour"],
-["🍪","Oat Cookies","Whole grain oats, wheat flour, butter, sugar, honey, raisins"],
-["🥜","Peanut Butter","Roasted peanuts, sugar, salt, vegetable oil, protein"],
-["🧃","Mango Fruit Drink","Water, mango pulp, sugar syrup, vitamin C, preservative"],
-["🥣","Plain Muesli","Whole oats, almonds, seeds, dried fruit, fibre"]];
+["🍜","Spicy Instant Noodles","Wheat flour, palm oil, salt, sodium glutamate (MSG), sugar, spices, preservative. Nutrition per serving: Sodium 820 mg, Sugar 3 g, Fat 14 g, Saturated fat 7 g"],
+["🥤","Fizzy Cola","Carbonated water, sugar, caramel colour, caffeine, artificial flavour. Nutrition per serving: Sugar 27 g, Sodium 15 mg, Caffeine 32 mg"],
+["🍪","Oat Cookies","Whole grain oats, wheat flour, butter, sugar, honey, raisins. Nutrition per serving: Sugar 9 g, Fat 7 g, Saturated fat 4 g, Sodium 90 mg, Fibre 2 g"],
+["🥜","Peanut Butter","Roasted peanuts, sugar, salt, vegetable oil, protein. Nutrition per serving: Sugar 3 g, Fat 16 g, Sodium 120 mg, Protein 7 g"],
+["🧃","Mango Fruit Drink","Water, mango pulp, sugar syrup, vitamin C, preservative. Nutrition per serving: Sugar 14 g, Sodium 10 mg"],
+["🥣","Plain Muesli","Whole oats, almonds, seeds, dried fruit, fibre. Nutrition per serving: Sugar 4 g, Fibre 5 g, Protein 6 g, Fat 5 g"]];
 
 let prof={name:"",c:[]},mute=false,typer=0;
 try{const s=JSON.parse(localStorage.getItem("nibbi")||"null");if(s&&s.name)prof=s}catch(e){}
@@ -133,7 +137,7 @@ PRODS.forEach((p,i)=>{const b=document.createElement("button");b.className="prod
 function say(el,text,svgId){clearInterval(typer);const box=$(svgId).parentElement;let i=0;el.textContent="";box.classList.add("talk");typer=setInterval(()=>{el.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(typer);box.classList.remove("talk")}},22);
  if(!mute&&window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.pitch=1.5;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}}
 
-$("go").onclick=()=>{prof.name=$("nm").value.trim()||"Friend";prof.c=[...document.querySelectorAll("#cond .on")].map(b=>b.dataset.k);prof.w=$("wl").value.trim();try{localStorage.setItem("nibbi",JSON.stringify(prof))}catch(e){}home()};
+$("go").onclick=()=>{prof.name=$("nm").value.trim()||"Friend";prof.c=[...document.querySelectorAll("#cond .on")].map(b=>b.dataset.k);prof.w=$("wl").value.trim();prof.a=$("ag").value;try{localStorage.setItem("nibbi",JSON.stringify(prof))}catch(e){}home()};
 $("nm").value=prof.name;
 $("edit").onclick=()=>{$("nm").value=prof.name;document.querySelectorAll("#cond .chip").forEach(b=>b.classList.toggle("on",prof.c.includes(b.dataset.k)));show("s1")};
 $("back").onclick=home;
@@ -141,7 +145,7 @@ function home(){try{speechSynthesis.cancel()}catch(e){}stopCam();show("s0");draw
 $("ownGo").onclick=()=>{const t=$("own").value.trim();if(t)scan("Your product","🔍".length?t:t,"🔍")};
 $("mute").onclick=()=>{mute=!mute;$("mute").textContent="Voice: "+(mute?"off":"on");if(mute&&window.speechSynthesis)speechSynthesis.cancel()};
 
-function scan(name,text,emoji){show("s3");$("rv").classList.add("hide");saveH(name,text,emoji);$("scan").classList.remove("hide");$("res").classList.add("hide");setTimeout(()=>{$("scan").classList.add("hide");$("res").classList.remove("hide");result(name,text,emoji)},1400)}
+function scan(name,text,emoji){show("s3");$("rv").classList.add("hide");saveH(name,text,emoji);$("scan").classList.remove("hide");$("res").classList.add("hide");setTimeout(()=>{$("scan").classList.add("hide");$("res").classList.remove("hide");result2(name,text,emoji)},1400)}
 
 function result(name,text,emoji){
  const parts=text.split(/[,\n;]+/).map(s=>s.trim()).filter(Boolean);
@@ -169,7 +173,7 @@ function result(name,text,emoji){
 }
 mood("happy");
 let stream,hist=[];try{hist=JSON.parse(localStorage.getItem("nibbi_h")||"[]")}catch(e){}
-function greet(){say($("b0"),(prof.w||"Hi {name}! I’m Nibbi. Let’s see what’s really inside your food!").replace(/\{name\}/g,prof.name),"m0")}
+function greet(){say($("b0"),(prof.w||"Hello {name}, welcome to Nibbi NutriScan! I will read any food label and tell you what is inside, what could harm you, and what is good for you. Tap Scan to begin!").replace(/\{name\}/g,prof.name),"m0")}
 function saveH(n,t,e){if(e!=="📦")return;hist=hist.filter(h=>h.t!==t);hist.unshift({n,t});hist=hist.slice(0,6);try{localStorage.setItem("nibbi_h",JSON.stringify(hist))}catch(x){}}
 function drawH(){const h=$("hist");h.innerHTML="";if(!hist.length)return;const b=document.createElement("b");b.textContent="Your scanned products";h.appendChild(b);h.appendChild(document.createElement("br"));hist.forEach(x=>{const d=document.createElement("button");d.className="chip";d.style.margin="6px 6px 0 0";d.textContent="📦 "+x.n;d.onclick=()=>scan(x.n,x.t,"📦");h.appendChild(d)})}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("hero").classList.remove("open");$("snap").classList.add("hide");$("fl").classList.add("hide");$("scanBtn").classList.remove("hide")}
@@ -180,13 +184,66 @@ $("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRe
 async function read(c){show("s3");$("res").classList.add("hide");$("rv").classList.add("hide");$("scan").classList.remove("hide");let t="";
  try{await Promise.race([(async()=>{const w=await Tesseract.createWorker("eng");t=(await w.recognize(c)).data.text;await w.terminate()})(),new Promise((_,r)=>setTimeout(r,20000))])}catch(e){}
  $("scan").classList.add("hide");const m=t.match(/ingredients?\s*[:\-]?\s*([\s\S]*)/i);
- $("rd").value=(m?m[1]:t).split(/nutrition|allergen|net w|mfg|manufactured|best before/i)[0].replace(/\s+/g," ").trim();
+ $("rd").value=t.replace(/\s+/g," ").trim();
  $("rvt").textContent=$("rd").value?"Nibbi read this:":"I couldn’t read it here. Type or paste the ingredients:";$("rv").classList.remove("hide")}
 $("an").onclick=()=>{const t=$("rd").value.trim();if(t)scan("Scanned product "+(hist.length+1),t,"📦")};
 $("demo").onclick=()=>{$("hi").textContent="Hi "+prof.name+"! 👋";show("s2")};
 $("hero").onclick=()=>{if(!stream)greet()};
-$("edit0").onclick=()=>{$("nm").value=prof.name;$("wl").value=prof.w||"";document.querySelectorAll("#cond .chip").forEach(b=>b.classList.toggle("on",prof.c.includes(b.dataset.k)));show("s1")};
-$("edit").onclick=$("edit0").onclick;$("wl").value=prof.w||"";
+$("edit0").onclick=()=>{$("nm").value=prof.name;$("ag").value=prof.a||"";$("wl").value=prof.w||"";document.querySelectorAll("#cond .chip").forEach(b=>b.classList.toggle("on",prof.c.includes(b.dataset.k)));show("s1")};
+$("edit").onclick=$("edit0").onclick;$("wl").value=prof.w||"";$("ag").value=prof.a||"";
+const DB=[
+[/glutamate|msg|e621/i,"MSG flavour enhancer","sodium","bad","adds hidden sodium and makes you want to eat more"],
+[/salt|sodium/i,"Salt (sodium)","sodium","bad","too much raises blood pressure and strains the heart and kidneys"],
+[/hydrogenated|trans fat|vanaspati|shortening/i,"Trans fat","fat","bad","the worst fat for your heart and cholesterol"],
+[/palm/i,"Palm oil","fat","bad","high in saturated fat that raises bad cholesterol"],
+[/high.?fructose|corn syrup|maltodextrin|glucose|fructose|sucrose|dextrose|sugar|syrup/i,"Sugar","sugar","bad","spikes blood sugar, damages teeth and adds empty calories"],
+[/honey|jaggery|molasses/i,"Natural sugar","sugar","ok","more natural, but still sugar for your body"],
+[/aspartame|sucralose|acesulfame|saccharin|sweetener|e95\d|e96\d/i,"Artificial sweetener","add","bad","has no nutrition and is best limited, especially for children"],
+[/caffeine/i,"Caffeine","caf","bad","can disturb sleep and raise heartbeat, so it is not good for children"],
+[/colou?r|tartrazine|e1\d\d/i,"Artificial colour","add","bad","adds no nutrition and may affect attention in sensitive children"],
+[/preservative|benzoate|sorbate|e2\d\d/i,"Preservative","add","ok","keeps food from spoiling and is fine in small amounts"],
+[/flavou?r/i,"Added flavour","add","ok","only boosts taste and adds no nutrition"],
+[/peanut|groundnut/i,"Peanut","peanut","cond","a common allergen that can be serious"],
+[/milk|whey|casein|lactose|cream|butter|cheese|ghee|curd/i,"Milk product","milk","cond","contains lactose that upsets some people"],
+[/wheat|gluten|maida|barley|semolina|rye/i,"Wheat (gluten)","wheat","cond","contains gluten that some people cannot digest"],
+[/\boats?\b|whole ?grain|millet|ragi|brown rice|bran/i,"Whole grain","good","good","gives fibre that keeps you full and helps digestion"],
+[/almond|cashew|walnut|pista|nuts|seeds?/i,"Nuts and seeds","good","good","give healthy fats, protein and minerals"],
+[/fruit|pulp|raisin|dates?|berry|mango/i,"Fruit","good","good","brings natural vitamins and fibre"],
+[/vitamin|calcium|iron|zinc|mineral/i,"Vitamins and minerals","good","good","help your body stay strong"],
+[/protein|dal|lentil|soya|soy/i,"Protein","good","good","helps muscles grow and repair"],
+[/fibre|fiber/i,"Dietary fibre","good","good","helps digestion and keeps you full"],
+[/oil/i,"Cooking oil","fat","ok","fine in small amounts, but the calories add up"],
+[/spice|chilli|chili|pepper|masala|turmeric/i,"Spices","spice","ok","add flavour, but spicy ones can upset acidity"]];
+const NT={sodium:[400,"mg","Sodium","sodium"],sugar:[10,"g","Sugar","sugar"],fat:[15,"g","Fat","fat"],saturated:[5,"g","Saturated fat","fat"],caffeine:[50,"mg","Caffeine","caf"],protein:[5,"g","Protein"],fibre:[3,"g","Fibre"]};
+function result2(name,text,emoji){
+ const m=text.match(/ingredients?\s*[:\-]?\s*([\s\S]*)/i);
+ const ip=(m?m[1]:text).split(/nutrition|nutritional|allergen|net w|mfg|manufactured|best before/i)[0];
+ const parts=ip.split(/[,;\n]+/).map(s=>s.replace(/[.\s]+$/,"").trim()).filter(Boolean);
+ const mine=new Set(prof.c.flatMap(c=>CONDS[c][1]));if(+prof.a&&+prof.a<13){mine.add("caf");mine.add("add")}
+ const seen={},fnd=[],hit=[],soft=[],good=[],hi=[];
+ parts.forEach(p=>{const e=DB.find(d=>d[0].test(p));if(e&&!seen[e[1]]){seen[e[1]]=1;fnd.push({p,n:e[1],t:e[2],l:e[3],x:e[4]})}});
+ const dt=$("det"),nb=$("nut");dt.innerHTML="";nb.innerHTML="";
+ const line=(box,t)=>{const d=document.createElement("p");d.textContent=t;box.appendChild(d)};
+ fnd.forEach(f=>{const mh=mine.has(f.t)&&(f.l==="bad"||f.l==="cond");let ic="⚪";
+  if(mh){hit.push(f);ic="🔴"}else if(f.l==="bad"){soft.push(f);ic="🟡"}else if(f.l==="good"){good.push(f);ic="🟢"}
+  line(dt,ic+" "+f.p+" ("+f.n+"): "+f.x+(mh?". This is a problem for you!":f.l==="cond"?". Fine for you.":"."))});
+ if(!fnd.length)line(dt,"I could not recognise any ingredient. Try editing the text.");
+ const re=/(sodium|sugars?|saturated fat|total fat|fat|fib(?:re|er)|protein|caffeine)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(mg|g)\b/gi;let r;
+ while((r=re.exec(text))){let k=r[1].toLowerCase();k=k.startsWith("sugar")?"sugar":k.startsWith("sat")?"saturated":k.endsWith("fat")?"fat":k.startsWith("fib")?"fibre":k;const c=NT[k];if(!c)continue;const v=+r[2],u=r[3];
+  if(c[3]){if(v>=c[0]){const my=mine.has(c[3]);my?hit.push({n:c[2]}):soft.push({n:c[2]});hi.push(c[2]+" "+v+" "+u);line(nb,(my?"🔴 ":"🟡 ")+c[2]+": "+v+" "+u+" is high"+(my?" and bad for you.":"."))}else line(nb,"⚪ "+c[2]+": "+v+" "+u+" is OK.")}
+  else line(nb,(v>=c[0]?"🟢 ":"⚪ ")+c[2]+": "+v+" "+u+(v>=c[0]?" is a good amount.":"."))}
+ if(!nb.children.length)line(nb,"No amounts found. Include the nutrition table in your scan to see them.");
+ $("pn").textContent=emoji+" "+name;
+ $("ing").innerHTML="";parts.forEach(p=>{const s=document.createElement("span");s.className="tag";s.textContent=p;$("ing").appendChild(s)});
+ const nm=prof.name,lst=a=>a.slice(0,3).map(x=>x.n).join(" and ");let v,cls,md,s2;
+ if(hit.length){v="🚫 Not safe for you";cls="v-danger";md="sad";s2="Oh no, "+nm+"! Please avoid this one. It has "+lst(hit)+"."+(hit[0].x?" "+hit[0].n+": "+hit[0].x+".":"")}
+ else if(soft.length>=2||(soft.length&&!good.length)){v="⚠️ Okay only sometimes";cls="v-caution";md="worried";s2="Hmm, "+nm+". You can have it sometimes, but watch out for "+lst(soft)+"."}
+ else{v="✅ Safe for you";cls="v-safe";md="happy";s2="Great news, "+nm+"! This looks safe for you."}
+ if(good.length)s2+=" On the bright side, it has "+lst(good)+".";
+ const sp="This is "+name+". It contains "+fnd.slice(0,5).map(f=>f.n).join(", ")+". "+(hi.length?"High amounts: "+hi.join(", ")+". ":"")+s2;
+ $("vd").textContent=v;$("vd").className="verdict "+cls;mood(md);
+ $("replay").onclick=()=>say($("b2"),sp,"m2");say($("b2"),sp,"m2");
+}
 prof.name?home():show("s1");
 </script>
 </body>
